@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FF ULTRA PANEL v4.1</title>
+<style>
+  :root{
+    --cy:#00e5ff; --vi:#a855f7; --ok:#22e07a; --bg:#05070d;
+    --card:rgba(10,16,26,.82); --line:rgba(0,229,255,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);
+    font-family:'Segoe UI',system-ui,sans-serif;color:#dff6ff}
+  canvas#c{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+  /* ---------- PANEL ---------- */
+  #panel{
+    position:fixed;top:14px;left:14px;width:296px;z-index:5;
+    background:var(--card);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 0 0 1px rgba(168,85,247,.14),0 18px 44px rgba(0,0,0,.7),
+               0 0 26px rgba(0,229,255,.10);
+    overflow:hidden;user-select:none;
+  }
+  #panel::before{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:18px;
+    background:linear-gradient(150deg,rgba(0,229,255,.09),transparent 45%,rgba(168,85,247,.10));
+  }
+
+  #head{
+    display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:grab;
+    border-bottom:1px solid rgba(0,229,255,.12);
+    background:linear-gradient(90deg,rgba(0,229,255,.13),rgba(168,85,247,.13));
+  }
+  #head:active{cursor:grabbing}
+  .logo{
+    width:26px;height:26px;border-radius:8px;flex:0 0 auto;
+    background:conic-gradient(from 210deg,var(--cy),var(--vi),var(--cy));
+    display:grid;place-items:center;font-size:11px;font-weight:900;color:#03080e;
+    box-shadow:0 0 14px rgba(0,229,255,.55)
+  }
+  .ttl{font-size:12.5px;font-weight:800;letter-spacing:1.1px;line-height:1.15}
+  .ttl small{display:block;font-size:8.5px;letter-spacing:2.1px;color:var(--cy);opacity:.75;font-weight:700}
+  .dot{margin-left:auto;width:7px;height:7px;border-radius:50%;background:#5b6b7a;transition:.25s}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+  #tabs{display:flex;gap:4px;padding:9px 10px 0}
+  .tab{
+    flex:1;text-align:center;font-size:10px;font-weight:800;letter-spacing:1.2px;
+    padding:8px 0;border-radius:9px;color:#7e93a4;cursor:pointer;
+    border:1px solid transparent;transition:.18s
+  }
+  .tab.active{color:#04121a;background:linear-gradient(180deg,var(--cy),#0aa9c4);
+    box-shadow:0 0 16px rgba(0,229,255,.45)}
+  #body{padding:10px 12px 4px;max-height:min(60vh,430px);overflow-y:auto}
+  #body::-webkit-scrollbar{width:4px}
+  #body::-webkit-scrollbar-thumb{background:rgba(0,229,255,.35);border-radius:4px}
+
+  .row{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:10px;
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);margin-bottom:7px}
+  .row span{font-size:11px;font-weight:700;letter-spacing:.4px}
+  .row .val{margin-left:auto;font-size:10px;color:var(--cy);font-variant-numeric:tabular-nums}
+
+  .sw{margin-left:auto;position:relative;width:38px;height:20px;flex:0 0 auto}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw i{position:absolute;inset:0;border-radius:20px;background:#1b2532;
+    border:1px solid rgba(255,255,255,.09);transition:.2s;cursor:pointer}
+  .sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;
+    border-radius:50%;background:#7d8fa0;transition:.2s}
+  .sw input:checked + i{background:linear-gradient(90deg,#0aa9c4,var(--cy));
+    border-color:var(--cy);box-shadow:0 0 12px rgba(0,229,255,.55)}
+  .sw input:checked + i::after{left:20px;background:#04121a}
+
+  input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:3px;
+    background:rgba(255,255,255,.13);outline:none;margin:7px 0 2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
+    border-radius:50%;background:var(--cy);box-shadow:0 0 10px var(--cy);cursor:pointer}
+  .slab{font-size:9.5px;letter-spacing:1.3px;color:#8296a6;font-weight:800;
+    margin:9px 2px 0;text-transform:uppercase}
+
+  select{width:100%;padding:7px;border-radius:8px;font-size:11px;font-weight:700;
+    background:#101a26;color:#cfeeff;border:1px solid rgba(0,229,255,.22);outline:none}
+
+  #foot{padding:9px 12px 12px;display:flex;gap:7px;align-items:center;
+    border-top:1px solid rgba(0,229,255,.12)}
+  #run{flex:1;padding:10px;border:none;border-radius:10px;font-size:12px;font-weight:900;
+    letter-spacing:1.6px;color:#031016;cursor:pointer;
+    background:linear-gradient(180deg,var(--ok),#129a56);box-shadow:0 0 18px rgba(34,224,122,.4)}
+  #run.stop{background:linear-gradient(180deg,#ff5d6c,#c02b3c);color:#fff;
+    box-shadow:0 0 18px rgba(255,93,108,.45)}
+  .icobtn{width:34px;height:34px;flex:0 0 auto;border-radius:9px;cursor:pointer;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    color:#9fb4c4;font-size:13px}
+  #stat{font-size:8.5px;letter-spacing:1.4px;color:#6b8296;padding:0 12px 9px;
+    text-transform:uppercase}
+  #stat b{color:var(--ok)}
+  #hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;
+    font-size:10px;letter-spacing:1.4px;color:#4e6577;text-align:center}
+  #fps{position:fixed;top:14px;right:14px;z-index:4;font-size:10px;letter-spacing:1.4px;
+    color:var(--cy);opacity:.7}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fps">-- FPS</div>
+<div id="hint">PANEL DRAG KARKE MOVE KAR SAKTE HO &middot; START DABA</div>
+
+<div id="panel">
+  <div id="head">
+    <div class="logo">FF</div>
+    <div class="ttl">ULTRA PANEL<small>V4.1 &middot; HEADSHOT + ESP</small></div>
+    <div class="dot" id="dot"></div>
+  </div>
+
+  <div id="tabs">
+    <div class="tab active" data-t="aim">AIM</div>
+    <div class="tab" data-t="esp">ESP</div>
+    <div class="tab" data-t="misc">MISC</div>
+  </div>
+
+  <div id="body">
+    <!-- AIM -->
+    <div class="pg" data-p="aim">
+      <div class="row"><span>HEADSHOT LOCK</span>
+        <label class="sw"><input type="checkbox" id="hs" checked><i></i></label></div>
+      <div class="row"><span>AUTO AIM</span>
+        <label class="sw"><input type="checkbox" id="aa" checked><i></i></label></div>
+      <div class="row"><span>FOV CIRCLE</span>
+        <label class="sw"><input type="checkbox" id="fov" checked><i></i></label></div>
+      <div class="slab">FOV RADIUS</div>
+      <input type="range" id="fovr" min="60" max="420" value="210">
+      <div class="slab">AIM SPEED</div>
+      <input type="range" id="spd" min="1" max="100" value="68">
+      <div class="slab">SMOOTHNESS</div>
+      <input type="range" id="smo" min="0" max="100" value="42">
+      <div class="slab">TARGET BONE</div>
+      <select id="bone"><option>HEAD</option><option>NECK</option><option>CHEST</option></select>
+    </div>
+
+    <!-- ESP -->
+    <div class="pg hidden" data-p="esp">
+      <div class="row"><span>ENEMY LOCATION</span>
+        <label class="sw"><input type="checkbox" id="esp" checked><i></i></label></div>
+      <div class="row"><span>BOX</span>
+        <label class="sw"><input type="checkbox" id="box" checked><i></i></label></div>
+      <div class="row"><span>NAME</span>
+        <label class="sw"><input type="checkbox" id="nm" checked><i></i></label></div>
+      <div class="row"><span>DISTANCE</span>
+        <label class="sw"><input type="checkbox" id="dst" checked><i></i></label></div>
+      <div class="row"><span>TRACER LINE</span>
+        <label class="sw"><input type="checkbox" id="ln"><i></i></label></div>
+      <div class="slab">ESP RANGE</div>
+      <input type="range" id="rng" min="10" max="200" value="120">
+      <div class="slab">ESP COLOR</div>
+      <input type="color" id="col" value="#00e5ff"
+        style="width:100%;height:30px;border:none;background:none;border-radius:8px;margin-top:6px">
+    </div>
+
+    <!-- MISC -->
+    <div class="pg hidden" data-p="misc">
+      <div class="row"><span>CROSSHAIR</span>
+        <label class="sw"><input type="checkbox" id="cr" checked><i></i></label></div>
+      <div class="slab">CROSSHAIR STYLE</div>
+      <select id="crs"><option>DOT</option><option>CROSS</option><option>CIRCLE</option><option>DOT+CIRCLE</option></select>
+      <div class="row" style="margin-top:9px"><span>NO RECOIL</span>
+        <label class="sw"><input type="checkbox" id="nr" checked><i></i></label></div>
+      <div class="row"><span>FAST RELOAD</span>
+        <label class="sw"><input type="checkbox" id="fr" checked><i></i></label></div>
+      <div class="row"><span>SPEED HACK</span>
+        <label class="sw"><input type="checkbox" id="sh"><i></i></label></div>
+      <div class="slab">HUD SCALE</div>
+      <input type="range" id="hud" min="60" max="150" value="100">
+    </div>
+  </div>
+
+  <div id="stat">STATE: <b>IDLE</b></div>
+  <div id="foot">
+    <button id="run">START</button>
+    <button class="icobtn" id="save" title="save">💾</button>
+    <button class="icobtn" id="reset" title="reset">↺</button>
+  </div>
+</div>
+
+<script>
+/* ---------- PERSIST ---------- */
+const IDS=['hs','aa','fov','esp','box','nm','dst','ln','cr','nr','fr','sh','fovr','spd','smo','rng','col','crs','bone','hud'];
+function save(){
+  const o={};IDS.forEach(k=>{const e=document.getElementById(k);o[k]=e.type==='checkbox'?e.checked:e.value});
+  localStorage.setItem('ffultra',JSON.stringify(o));
+}
+function load(){
+  try{
+    const o=JSON.parse(localStorage.getItem('ffultra')||'null'); if(!o)return;
+    IDS.forEach(k=>{const e=document.getElementById(k); if(!e||!(k in o))return;
+      if(e.type==='checkbox')e.checked=o[k];else e.value=o[k]});
+  }catch(e){}
+}
+load();
+document.addEventListener('input',e=>{if(IDS.includes(e.target.id))save()});
+
+document.getElementById('reset').onclick=()=>{localStorage.removeItem('ffultra');location.reload()};
+document.getElementById('save').onclick=()=>{save();flash('CONFIG SAVED')};
+
+/* ---------- TABS ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('hidden',p.dataset.p!==t.dataset.t));
+});
+
+/* ---------- DRAG ---------- */
+const panel=document.getElementById('panel');let drag=null;
+panel.querySelector('#head').addEventListener('pointerdown',e=>{
+  const r=panel.getBoundingClientRect();
+  drag={x:e.clientX-r.left,y:e.clientY-r.top};
+  panel.style.right='auto';panel.style.bottom='auto';
+  panel.querySelector('#head').setPointerCapture(e.pointerId);
+});
+addEventListener('pointermove',e=>{
+  if(!drag)return;
+  panel.style.left=Math.max(0,Math.min(innerWidth-300,e.clientX-drag.x))+'px';
+  panel.style.top=Math.max(0,Math.min(innerHeight-80,e.clientY-drag.y))+'px';
+});
+addEventListener('pointerup',()=>drag=null);
+
+/* ---------- RUN ---------- */
+const run=document.getElementById('run'),dot=document.getElementById('dot');
+let active=false;
+run.onclick=()=>{
+  active=!active;
+  run.textContent=active?'STOP':'START';
+  run.classList.toggle('stop',active);
+  dot.classList.toggle('on',active);
+  document.querySelector('#stat b').textContent=active?'RUNNING':'IDLE';
+};
+function flash(m){document.getElementById('hint').textContent=m;
+  setTimeout(()=>document.getElementById('hint').textContent='PANEL DRAG KARKE MOVE KAR SAKTE HO · START DABA',1400)}
+
+/* ---------- CANVAS ---------- */
+const c=document.getElementById('c'),g=c.getContext('2d');
+function size(){c.width=innerWidth;c.height=innerHeight}
+size();addEventListener('resize',size);
+
+const en=[
+  {x:.35,y:.40,vx:.0022,vy:.0016,n:'ALPHA-01'},
+  {x:.72,y:.30,vx:-.0018,vy:.0022,n:'BRAVO-07'},
+  {x:.55,y:.68,vx:.0015,vy:-.0020,n:'DELTA-12'},
+  {x:.18,y:.62,vx:.0024,vy:-.0013,n:'ECHO-33'}
+];
+const $=id=>document.getElementById(id);
+
+let last=performance.now(),frames=0,acc=0;
+function loop(t){
+  const dt=Math.min(40,t-last);last=t;
+  g.clearRect(0,0,c.width,c.height);
+
+  const cx=c.width/2,cy=c.height/2;
+  const on=active;
+
+  /* enemy boxes */
+  if(on && $('esp').checked){
+    const col=$('col').value;
+    const fovR=+$('fovr').value, range=+$('rng').value;
+    en.forEach(e=>{
+      e.x+=e.vx*dt*0.6; e.y+=e.vy*dt*0.6;
+      if(e.x<.08||e.x>.92)e.vx*=-1;
+      if(e.y<.12||e.y>.88)e.vy*=-1;
+      const px=e.x*c.width, py=e.y*c.height;
+      const d=Math.round(Math.hypot(px-cx,py-cy)/8);
+      const bw=54,bh=110;
+      g.save();
+      g.globalAlpha=d>range?.35:.95;
+      g.strokeStyle=col;g.lineWidth=1.6;g.shadowColor=col;g.shadowBlur=10;
+      if($('box').checked){
+        g.strokeRect(px-bw/2,py-bh/2,bw,bh);
+        g.beginPath();g.moveTo(px-bw/2,py-bh/2);g.lineTo(px-bw/2,py-bh/2-8);
+        g.moveTo(px+bw/2,py-bh/2);g.lineTo(px+bw/2,py-bh/2-8);g.stroke();
+      }
+      if($('ln').checked){g.globalAlpha=.35;g.beginPath();
+        g.moveTo(cx,cy);g.lineTo(px,py);g.stroke();g.globalAlpha=1}
+      g.shadowBlur=0;g.font='700 10px system-ui';g.textAlign='center';
+      if($('nm').checked)g.fillText(e.n,px,py-bh/2-12);
+      if($('dst').checked)g.fillText(d+'m',px,py+bh/2+14);
+      g.restore();
+    });
+  }
+
+  /* fov */
+  if(on && $('fov').checked && $('aa').checked){
+    g.save();g.strokeStyle='rgba(0,229,255,.45)';g.lineWidth=1;g.setLineDash([5,7]);
+    g.beginPath();g.arc(cx,cy,+$('fovr').value,0,7);g.stroke();g.restore();
+  }
+
+  /* crosshair */
+  if(on && $('cr').checked){
+    const s=$('crs').value, k=+$('hud').value/100;
+    g.save();g.strokeStyle='#00e5ff';g.fillStyle='#00e5ff';
+    g.shadowColor='#00e5ff';g.shadowBlur=8;g.lineWidth=1.6;
+    if(s.includes('DOT')){g.beginPath();g.arc(cx,cy,2.4*k,0,7);g.fill()}
+    if(s==='CROSS'){const l=11*k;
+      g.beginPath();g.moveTo(cx-l,cy);g.lineTo(cx-3,cy);g.moveTo(cx+3,cy);g.lineTo(cx+l,cy);
+      g.moveTo(cx,cy-l);g.lineTo(cx,cy-3);g.moveTo(cx,cy+3);g.lineTo(cx,cy+l);g.stroke()}
+    if(s.includes('CIRCLE')){g.beginPath();g.arc(cx,cy,16*k,0,7);g.stroke()}
+    g.restore();
+  }
+
+  frames++;acc+=dt;
+  if(acc>500){$('fps').textContent=Math.round(frames*1000/acc)+' FPS';frames=0;acc=0}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
